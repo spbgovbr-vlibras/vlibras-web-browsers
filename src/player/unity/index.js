@@ -9,6 +9,16 @@
 	});
 })();
 
+(() => {
+	[WebGLRenderingContext, window.WebGL2RenderingContext].filter(Boolean).forEach((C) => {
+		const cc = C.prototype.clearColor;
+		C.prototype.clearColor = function (r, g, b, a) {
+			if (a === 0) return cc.call(this, 0, 0, 0, 0);
+			return cc.call(this, r, g, b, a);
+		};
+	});
+})();
+
 let gameInstance;
 
 const postEvent = (event, data) => {
