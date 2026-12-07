@@ -1,7 +1,9 @@
 import { useMemo } from "preact/hooks";
 import { Fragment } from "preact/jsx-runtime";
 import { regions } from "@/common/data/regionalism";
+import { getSubtitleColorByTheme } from "@/common/data/subtitle-colors";
 import { useMobile, useTheme } from "@/common/hooks";
+import { setSubtitleColor } from "@/player/actions";
 import { playerStore, usePlayerStore } from "@/player/stores/use-player.store";
 import { Button } from "@/widget/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/widget/components/ui/dialog";
@@ -11,6 +13,7 @@ import { useWidgetStore, widgetStore } from "@/widget/stores/use-widget.store";
 import { SettingsProvider } from "./context";
 import { SettingsOpacityField } from "./opacity-field";
 import { SettingsRegionalismField } from "./regionalism-field";
+import { SubtitleColorField } from "./subtitle-color-field";
 import { SettingsThemeField } from "./theme-field";
 
 type Props = {
@@ -22,6 +25,7 @@ export const SettingsDialog = ({ open, onOpenChange }: Props) => {
 	const isMobile = useMobile();
 	const region = usePlayerStore((s) => s.region);
 	const opacity = useWidgetStore((s) => s.opacity);
+	const subtitleColorId = usePlayerStore((s) => s.subtitleColorIdentifier);
 
 	const { theme, setTheme } = useTheme();
 
@@ -31,11 +35,13 @@ export const SettingsDialog = ({ open, onOpenChange }: Props) => {
 		setTheme("light");
 		playerStore.set({ region: defaultRegion });
 		widgetStore.set({ opacity: 1 });
+		setSubtitleColor(getSubtitleColorByTheme("light"));
 	};
 
 	const isDefaultSettings = useMemo(() => {
-		return region.abbreviation === "BR" && opacity === 1 && theme === "light";
-	}, [region, opacity, theme]);
+		const isAutoSubtitle = !subtitleColorId || subtitleColorId === "auto" || subtitleColorId === "default";
+		return region.abbreviation === "BR" && opacity === 1 && theme === "light" && isAutoSubtitle;
+	}, [region, opacity, theme, subtitleColorId]);
 
 	return (
 		<SettingsProvider
@@ -77,10 +83,11 @@ export const SettingsDialog = ({ open, onOpenChange }: Props) => {
 						)}
 					</DialogHeader>
 
-					<div className="space-y-4 p-4">
+					<div className="space-y-2 p-4">
 						<SettingsThemeField />
 						<SettingsRegionalismField />
 						{!__IS_EXTENSION__ && <SettingsOpacityField />}
+						{!__IS_EXTENSION__ && <SubtitleColorField />}
 					</div>
 				</DialogContent>
 			</Dialog>

@@ -16,6 +16,7 @@ export const defaultState: OnlyState<WidgetStoreState> = {
 	isTranslating: false,
 	isPausedByUser: undefined,
 	opacity: 1,
+	subtitleColor: undefined,
 };
 
 export interface WidgetStoreState {
@@ -30,6 +31,7 @@ export interface WidgetStoreState {
 	text?: string;
 	opacity: Number;
 	color?: string;
+	subtitleColor?: string;
 	setLoaded: (isLoaded: boolean) => void;
 	reset: () => void;
 }

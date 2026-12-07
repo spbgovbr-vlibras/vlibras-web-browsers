@@ -103,6 +103,11 @@
 	}
 }
 
+@keyframes opacity {
+	0% { opacity: 0; }
+	100% { opacity: 1; }
+}
+
 @keyframes scale {
 	0% { transform: scale(0); }
 	100% { transform: scale(1); }
@@ -168,6 +173,10 @@
 @utility animate-highlight-primary {
 	@apply outline-2 outline-solid outline-primary/50 transition-transform scale-105;
 	animation: highlight-shadow-primary 0.5s alternate-reverse infinite ease-out;
+}
+
+@utility animate-opacity {
+	animation: opacity 0.2s ease-in-out;
 }
 
 @utility animate-scale {
