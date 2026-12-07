@@ -103,6 +103,33 @@ describe("focus utils", () => {
 			trapTabFocus(container, e);
 			expect(e.preventDefault).not.toHaveBeenCalled();
 		});
+
+		it("should treat only the checked radio of a group as the Tab boundary", () => {
+			const container = document.createElement("div");
+			const radios = ["a", "b", "c"].map((value) => {
+				const radio = document.createElement("input");
+				radio.type = "radio";
+				radio.name = "group";
+				radio.value = value;
+				vi.spyOn(radio, "getClientRects").mockReturnValue([
+					{ width: 10, height: 10 } as unknown as DOMRect,
+				] as unknown as DOMRectList);
+				return radio;
+			});
+			radios[1].checked = true;
+			container.append(...radios);
+			document.body.appendChild(container);
+			rootStore.set({ shadowRoot: { activeElement: radios[1] } as unknown as ShadowRoot });
+
+			const e = new KeyboardEvent("keydown", { key: "Tab" });
+			e.stopPropagation = vi.fn();
+			e.preventDefault = vi.fn();
+			const focusSpy = vi.spyOn(radios[1], "focus");
+
+			trapTabFocus(container, e);
+			expect(e.preventDefault).toHaveBeenCalled();
+			expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+		});
 	});
 
 	describe("focusAccessButton / focusWidgetPanel / getWidgetTrigger / restoreFocus", () => {
