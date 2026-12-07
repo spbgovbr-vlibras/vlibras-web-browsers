@@ -11,6 +11,16 @@ const FOCUSABLE_SELECTOR = [
 
 const isFocusable = (el: HTMLElement) => el.closest("[inert]") === null && el.getClientRects().length > 0;
 
+/** Em um grupo de radios só o marcado entra na ordem do Tab (ou o primeiro, se nenhum estiver marcado). */
+const isTabbableRadio = (el: HTMLElement, container: HTMLElement) => {
+	if (!(el instanceof HTMLInputElement) || el.type !== "radio" || !el.name || el.checked) return true;
+
+	const group = Array.from(container.querySelectorAll<HTMLInputElement>(`input[type="radio"]`)).filter(
+		(radio) => radio.name === el.name && isFocusable(radio),
+	);
+	return !group.some((radio) => radio.checked) && group[0] === el;
+};
+
 const getActiveElement = (): Element | null => {
 	const { shadowRoot } = rootStore.get();
 	return shadowRoot?.activeElement ?? document.activeElement;
@@ -21,7 +31,9 @@ export const trapTabFocus = (container: HTMLElement | null | undefined, e: Keybo
 	if (e.key !== "Tab" || !container) return;
 	e.stopPropagation();
 
-	const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isFocusable);
+	const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+		(el) => isFocusable(el) && isTabbableRadio(el, container),
+	);
 	if (!focusable.length) {
 		e.preventDefault();
 		return;
