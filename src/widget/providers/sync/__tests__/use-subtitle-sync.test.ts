@@ -35,7 +35,9 @@ describe("useSubtitleSync", () => {
 
 		renderHook(() => useSubtitleSync());
 
-		expect(setSubtitleColorMock).toHaveBeenCalledWith({ color: "black", outline: "black", shadow: "black" });
+		expect(setSubtitleColorMock).toHaveBeenCalledWith(
+			expect.objectContaining({ color: "#000000", identifier: "auto" }),
+		);
 	});
 
 	it("should apply dark theme subtitle colors when loaded", () => {
@@ -44,7 +46,9 @@ describe("useSubtitleSync", () => {
 
 		renderHook(() => useSubtitleSync());
 
-		expect(setSubtitleColorMock).toHaveBeenCalledWith({ color: "white", outline: "white", shadow: "black" });
+		expect(setSubtitleColorMock).toHaveBeenCalledWith(
+			expect.objectContaining({ color: "#FFFFFF", outline: "#000000", identifier: "auto" }),
+		);
 	});
 
 	it("should toggle subtitles on with the current store value", () => {

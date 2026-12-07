@@ -6,7 +6,7 @@ import { availableEmotions, type EmotionKey, emotionsMap } from "@/player/data/e
 import { playerStore } from "@/player/stores/use-player.store";
 import { playerOptionsStore } from "@/player/stores/use-player-options.store";
 import type { PlayerAvatar, PlayerConfig } from "@/player/types";
-import type { SubtitleColors } from "./types";
+import type { SubtitleColor } from "./types";
 
 const finishWelcome = () => {
 	playerStore.set({ isPlayingWelcome: false, isWelcomeFinished: true });
@@ -123,8 +123,9 @@ export const setEmotion = (emotionKey: EmotionKey, intensity?: number) => {
 	send(UNITY_OBJECTS.EMOTION, emotion.action, intensity || emotion.intensity);
 };
 
-export const setSubtitleColor = ({ color, outline, shadow }: SubtitleColors) => {
+export const setSubtitleColor = ({ color, outline, shadow, identifier }: SubtitleColor) => {
 	send(UNITY_OBJECTS.CUSTOMIZATION, UNITY_METHODS.SET_SUBTITLE_COLOR, color);
 	send(UNITY_OBJECTS.CUSTOMIZATION, UNITY_METHODS.SET_SUBTITLE_OUTLINE_COLOR, outline || color);
 	send(UNITY_OBJECTS.CUSTOMIZATION, UNITY_METHODS.SET_SUBTITLE_SHADOW_COLOR, shadow || color);
+	playerStore.set({ subtitleColorIdentifier: identifier });
 };

@@ -21,6 +21,7 @@ export interface PlayerStoreState {
 	isPlayingWelcome: boolean;
 	isWelcomeFinished: boolean;
 	showSubtitles: boolean;
+	subtitleColorIdentifier?: string;
 	countGloss: CountGloss;
 	region: Region;
 	emotion: Emotion;
@@ -41,6 +42,7 @@ const defaults: OnlyState<PlayerStoreState> = {
 	instance: undefined,
 	isBroken: false,
 	showSubtitles: true,
+	subtitleColorIdentifier: undefined,
 	isPlayingWelcome: true,
 	isWelcomeFinished: false,
 	isLoaded: false,

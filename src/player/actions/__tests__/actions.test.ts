@@ -250,7 +250,7 @@ describe("player/actions", () => {
 		});
 
 		it("should send subtitle colors with defaults", () => {
-			actions.setSubtitleColor({ color: "#fff", outline: undefined, shadow: undefined });
+			actions.setSubtitleColor({ color: "#fff", outline: undefined, shadow: undefined, identifier: "test" });
 			expect(mockSend).toHaveBeenCalledWith(UNITY_OBJECTS.CUSTOMIZATION, UNITY_METHODS.SET_SUBTITLE_COLOR, "#fff");
 			expect(mockSend).toHaveBeenCalledWith(
 				UNITY_OBJECTS.CUSTOMIZATION,
@@ -265,7 +265,7 @@ describe("player/actions", () => {
 		});
 
 		it("should send explicit outline/shadow colors", () => {
-			actions.setSubtitleColor({ color: "#fff", outline: "#000", shadow: "#333" });
+			actions.setSubtitleColor({ color: "#fff", outline: "#000", shadow: "#333", identifier: "test" });
 			expect(mockSend).toHaveBeenCalledWith(
 				UNITY_OBJECTS.CUSTOMIZATION,
 				UNITY_METHODS.SET_SUBTITLE_OUTLINE_COLOR,

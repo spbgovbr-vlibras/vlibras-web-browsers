@@ -45,3 +45,9 @@ export const useTheme = create<ThemeStoreState>((set) => ({
 		set({ theme });
 	},
 }));
+
+export const themeStore = {
+	get: useTheme.getState,
+	set: useTheme.setState,
+	subscribe: useTheme.subscribe,
+};
