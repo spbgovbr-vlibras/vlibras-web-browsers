@@ -50,7 +50,7 @@ export const SubtitleColorField = () => {
 					label="Automático"
 					checked={selectedId === AUTO_ID}
 					onSelect={handleAuto}
-					className="h-6 gap-1 rounded-full border border-foreground/20 pr-2.5 pl-1 font-semibold text-xs"
+					className="h-6 gap-1 rounded-full border border-foreground/20 pr-2.5 pl-1 font-semibold text-xs hover:bg-muted"
 				>
 					<span
 						aria-hidden="true"
