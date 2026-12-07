@@ -7,9 +7,10 @@ type Props = {
 	isSelected?: boolean;
 	region: Region;
 	onSelect: () => void;
+	onConfirm?: () => void;
 };
 
-export const RegionalismListItem = ({ isSelected, region, onSelect }: Props) => {
+export const RegionalismListItem = ({ isSelected, region, onSelect, onConfirm }: Props) => {
 	const id = useId();
 
 	return (
@@ -29,7 +30,13 @@ export const RegionalismListItem = ({ isSelected, region, onSelect }: Props) => 
 				type="radio"
 				name="region"
 				checked={isSelected}
-				onChange={onSelect}
+				onChange={() => {
+					onSelect();
+					onConfirm?.();
+				}}
+				onKeyDown={(e) => {
+					if (e.key === "Enter") onConfirm?.();
+				}}
 				className="radio mobile:size-4 size-5 border border-primary bg-transparent! p-0.75! text-primary"
 			/>
 		</label>

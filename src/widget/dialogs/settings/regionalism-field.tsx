@@ -1,3 +1,4 @@
+import { useRef } from "preact/hooks";
 import { Fragment } from "preact/jsx-runtime";
 import { type Region, regions } from "@/common/data/regionalism";
 import { posthogg } from "@/common/lib/posthog";
@@ -10,9 +11,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useSettingsCtx } from "./context";
 import { RegionalismListItem } from "./regionalism-list-item";
 
+const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+
 export const SettingsRegionalismField = () => {
 	const currentRegion = usePlayerStore((s) => s.region);
 	const onOpen = useSettingsCtx((s) => s.onOpen);
+	const isArrowNavRef = useRef(false);
 
 	const handleRegionChange = (region: Region) => {
 		playerStore.set({ region });
@@ -47,6 +51,12 @@ export const SettingsRegionalismField = () => {
 									role="radiogroup"
 									aria-label="Opções de regionalismo"
 									className="flex flex-col overflow-y-auto p-1"
+									onKeyDown={(e) => {
+										if (ARROW_KEYS.includes(e.key)) isArrowNavRef.current = true;
+									}}
+									onKeyUp={() => {
+										isArrowNavRef.current = false;
+									}}
 								>
 									{regions.map((region) => {
 										const isSelected = region === currentRegion;
@@ -54,10 +64,8 @@ export const SettingsRegionalismField = () => {
 										return (
 											<RegionalismListItem
 												key={region.abbreviation}
-												onSelect={() => {
-													handleRegionChange(region);
-													onOpenChange(false);
-												}}
+												onSelect={() => handleRegionChange(region)}
+												onConfirm={() => !isArrowNavRef.current && onOpenChange(false)}
 												isSelected={isSelected}
 												region={region}
 											/>
