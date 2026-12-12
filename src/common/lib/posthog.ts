@@ -17,33 +17,49 @@ const isDevelopmentHost = () => {
 };
 
 const SAMPLING_RATE = 0.07;
-const IS_ENABLED = import.meta.env.PROD && !isDevelopmentHost();
+const IS_ENABLED = import.meta.env.PROD && !isDevelopmentHost() && !__IS_EXTENSION__;
 const IS_DEBUG = import.meta.env.VITE_PUBLIC_POSTHOG_DEBUG === "true" && !import.meta.env.PROD;
 
-export const isTrackingAvailable = IS_ENABLED && !__IS_EXTENSION__;
+export const isTrackingAvailable = IS_ENABLED;
 
-const posthogPromise = (async () => {
-	if (!IS_ENABLED || __IS_EXTENSION__ || typeof window === "undefined") return null;
+let posthogInstance: PostHog | null = null;
+let initPromise: Promise<PostHog | null> | null = null;
 
-	try {
-		const modulePath = "https://cdn.jsdelivr.net/npm/posthog-js@1.404.0/+esm";
-		const posthog: PostHog = (await import(/* @vite-ignore */ modulePath)).default;
+const hasConsent = () => consentStore.get().status === "accepted";
 
-		posthog.init(import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN, {
-			api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
-			autocapture: false,
-			capture_pageview: false,
-			capture_performance: false,
-			persistence: "memory",
-			debug: IS_DEBUG,
-		});
+const getPostHog = async (): Promise<PostHog | null> => {
+	if (!IS_ENABLED || typeof window === "undefined") return null;
 
-		return posthog;
-	} catch (e) {
-		console.error("Erro ao carregar PostHog:", e);
-		return null;
-	}
-})();
+	if (!hasConsent()) return null;
+
+	if (posthogInstance) return posthogInstance;
+	if (initPromise) return initPromise;
+
+	initPromise = (async () => {
+		try {
+			const modulePath = "https://cdn.jsdelivr.net/npm/posthog-js@1.404.0/+esm";
+			const posthog: PostHog = (await import(/* @vite-ignore */ modulePath)).default;
+
+			posthog.init(import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN, {
+				api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+				autocapture: false,
+				capture_pageview: false,
+				capture_performance: false,
+				persistence: "memory",
+				debug: IS_DEBUG,
+			});
+
+			posthogInstance = posthog;
+			return posthog;
+		} catch (e) {
+			console.error("Não foi possível carregar o PostHog:", e);
+			initPromise = null;
+			return null;
+		}
+	})();
+
+	return initPromise;
+};
 
 export const posthogg = {
 	_getContext: () => ({
@@ -52,8 +68,10 @@ export const posthogg = {
 	}),
 
 	trackLoad: async () => {
-		const posthog = await posthogPromise;
-		if (!IS_ENABLED || !posthog) return;
+		if (!hasConsent()) return;
+
+		const posthog = await getPostHog();
+		if (!posthog || !hasConsent()) return;
 
 		if (Math.random() < SAMPLING_RATE) {
 			posthog.capture("widget_initialized", {
@@ -64,10 +82,10 @@ export const posthogg = {
 	},
 
 	trackEvent: async (name: string, properties?: Record<string, unknown>) => {
-		if (consentStore.get().status !== "accepted") return;
+		if (!hasConsent()) return;
 
-		const posthog = await posthogPromise;
-		if (!IS_ENABLED || !posthog) return;
+		const posthog = await getPostHog();
+		if (!posthog || !hasConsent()) return;
 
 		posthog.capture(name, {
 			...posthogg._getContext(),
