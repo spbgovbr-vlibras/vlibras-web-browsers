@@ -138,6 +138,14 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass, fr
 		});
 	};
 
+	// O tooltip só escuta Escape no documento principal; teclas pressionadas com o foco dentro
+	// de um iframe não chegam lá.
+	const handleFrameKeyDown = (event: KeyboardEvent) => {
+		if (event.key !== "Escape" || !tooltipStore.get().isActive) return;
+		event.stopPropagation();
+		tooltipStore.set({ isActive: false });
+	};
+
 	const injectFrameStyle = (doc: Document) => {
 		if (!frameCss || doc === document) return null;
 		const style = doc.createElement("style");
@@ -160,6 +168,7 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass, fr
 		}
 
 		body.addEventListener("click", handleClick, true);
+		if (doc !== document) doc.addEventListener("keydown", handleFrameKeyDown);
 
 		return () => {
 			body.removeEventListener("mousemove", handleMouseMove);
@@ -168,6 +177,7 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass, fr
 			body.removeEventListener("click", handleClick, true);
 
 			if (doc !== document) {
+				doc.removeEventListener("keydown", handleFrameKeyDown);
 				if (hoverClss) {
 					removeClass(hoverClss, doc);
 					removeAllClasses(hoverClss, doc);

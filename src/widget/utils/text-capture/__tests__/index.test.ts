@@ -262,6 +262,37 @@ describe("textCapture", () => {
 			cleanup();
 		});
 
+		it("should close the tooltip on Escape pressed inside an iframe", () => {
+			const { doc } = createFrame();
+			const cleanup = textCapture({ callback });
+			const input = doc.createElement("input");
+			doc.body.appendChild(input);
+
+			tooltipStore.set({ isActive: true });
+			const escapeEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+			const stopSpy = vi.spyOn(escapeEvent, "stopPropagation");
+			input.dispatchEvent(escapeEvent);
+
+			expect(tooltipStore.get().isActive).toBe(false);
+			expect(stopSpy).toHaveBeenCalled();
+			cleanup();
+		});
+
+		it("should not intercept Escape inside an iframe when the tooltip is closed or after cleanup", () => {
+			const { doc } = createFrame();
+			const cleanup = textCapture({ callback });
+
+			const closedEscape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+			const closedSpy = vi.spyOn(closedEscape, "stopPropagation");
+			doc.body.dispatchEvent(closedEscape);
+			expect(closedSpy).not.toHaveBeenCalled();
+
+			cleanup();
+			tooltipStore.set({ isActive: true });
+			doc.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			expect(tooltipStore.get().isActive).toBe(true);
+		});
+
 		it("should inject and remove frame styles", () => {
 			const { doc } = createFrame();
 			const cleanup = textCapture({ callback, frameCss: ".hl{color:red}" });
