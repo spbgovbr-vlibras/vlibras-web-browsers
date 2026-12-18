@@ -18,9 +18,10 @@ export const Providers = ({ children, root }: ProvidersProps) => {
 
 	return (
 		<ThemeProvider root={root}>
-			<TextCaptureTooltip />
 			<SyncProvider />
 			{children}
+			{/* Depois da janela do widget: ambos usam o z-index máximo, então quem vem por último no DOM fica por cima. */}
+			<TextCaptureTooltip />
 		</ThemeProvider>
 	);
 };
