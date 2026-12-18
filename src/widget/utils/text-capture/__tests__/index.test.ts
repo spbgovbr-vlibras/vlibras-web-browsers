@@ -238,6 +238,30 @@ describe("textCapture", () => {
 			cleanup();
 		});
 
+		it("should flag pointer focus only for mouse clicks inside an iframe", () => {
+			vi.spyOn(utils, "isValidElement").mockReturnValue(true);
+			vi.spyOn(utils, "getTextContent").mockReturnValue("link");
+			const { doc } = createFrame();
+			const cleanup = textCapture({ callback });
+
+			const frameLink = doc.createElement("a");
+			frameLink.href = "https://example.com";
+			doc.body.appendChild(frameLink);
+			frameLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+			expect(tooltipStore.get().pointerFocus).toBe(true);
+
+			// Ativação por teclado (detail 0) mantém o anel de foco.
+			frameLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }));
+			expect(tooltipStore.get().pointerFocus).toBe(false);
+
+			const pageLink = document.createElement("a");
+			pageLink.href = "https://example.com";
+			document.body.appendChild(pageLink);
+			pageLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+			expect(tooltipStore.get().pointerFocus).toBe(false);
+			cleanup();
+		});
+
 		it("should inject and remove frame styles", () => {
 			const { doc } = createFrame();
 			const cleanup = textCapture({ callback, frameCss: ".hl{color:red}" });

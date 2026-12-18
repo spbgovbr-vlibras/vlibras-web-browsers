@@ -9,7 +9,14 @@ import { type ArrowPosition, normalizePosition, type TooltipPlacement } from "./
 export const TextCaptureTooltip = () => {
 	const tooltipRef = useRef<HTMLButtonElement>(null);
 
-	const { type, event, onClick, isActive, render, element } = useTooltipStore();
+	const { type, event, onClick, isActive, render, element, pointerFocus } = useTooltipStore();
+	// Esconde o anel de foco quando o tooltip foi aberto por mouse a partir de um iframe; volta
+	// a exibi-lo assim que o usuário interage pelo teclado.
+	const [hideFocusRing, setHideFocusRing] = useState(false);
+
+	useEffect(() => {
+		if (isActive) setHideFocusRing(Boolean(pointerFocus));
+	}, [isActive, event, pointerFocus]);
 	const [position, setPosition] = useState<{ x: number; y: number; arrow: ArrowPosition; placement: TooltipPlacement }>(
 		{
 			x: 0,
@@ -62,10 +69,12 @@ export const TextCaptureTooltip = () => {
 		<Button
 			ref={tooltipRef}
 			onClick={onClick}
+			onKeyDown={() => setHideFocusRing(false)}
 			style={{ left: position.x, top: position.y }}
 			className={cn(
 				"group absolute z-2147483647 h-9 animate-scale rounded-xl px-3 text-primary-foreground shadow-lg",
 				!isActive && "hidden",
+				hideFocusRing && "focus-visible:outline-none",
 			)}
 		>
 			{render || (

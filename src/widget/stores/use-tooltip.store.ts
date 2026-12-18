@@ -9,6 +9,7 @@ const defaultState: TooltipStoreState = {
 	element: null,
 	listener: null,
 	render: undefined,
+	pointerFocus: false,
 };
 
 interface TooltipStoreState {
@@ -19,6 +20,11 @@ interface TooltipStoreState {
 	onClick?: () => void;
 	listener: ((event: MouseEvent) => void) | null;
 	render?: VNode;
+	/**
+	 * Aberto por clique de mouse em outro documento (iframe). O navegador não registra essa
+	 * interação no documento principal e acaba exibindo o anel de `:focus-visible` no tooltip.
+	 */
+	pointerFocus?: boolean;
 }
 
 export const useTooltipStore = create<TooltipStoreState>()(() => ({

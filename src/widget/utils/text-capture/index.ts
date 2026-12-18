@@ -104,12 +104,14 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass, fr
 		}
 
 		const tooltipEvent = toTopLevelEvent(event, doc);
+		// `detail > 0` indica clique de mouse/toque; ativações por teclado têm `detail === 0`.
+		const pointerFocus = doc !== document && event.detail > 0;
 		const isLinkElement = element.tagName === "A" && !!(element as HTMLAnchorElement).href;
 		const interactiveElement = isLinkElement ? element : findInteractiveElement(element);
 
-		if (interactiveElement) showTooltip(interactiveElement, tooltipEvent);
+		if (interactiveElement) showTooltip(interactiveElement, tooltipEvent, pointerFocus);
 		if (hasTag(element, "LABEL")) toggleChecked(element);
-		else if (isButtonElement(element) || isSubmitInput(element)) showTooltip(element, tooltipEvent);
+		else if (isButtonElement(element) || isSubmitInput(element)) showTooltip(element, tooltipEvent, pointerFocus);
 	};
 
 	const handleMouseOut = (event: MouseEvent) => {
@@ -118,11 +120,12 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass, fr
 		target.classList.remove(hoverClss);
 	};
 
-	const showTooltip = (element: HTMLElement, event: MouseEvent) => {
+	const showTooltip = (element: HTMLElement, event: MouseEvent, pointerFocus = false) => {
 		const isLink = element.tagName === "A" && !!(element as HTMLAnchorElement).href;
 
 		tooltipStore.set({
 			isActive: true,
+			pointerFocus,
 			event: event as MouseEvent,
 			type: isLink ? "link" : "button",
 			element,
