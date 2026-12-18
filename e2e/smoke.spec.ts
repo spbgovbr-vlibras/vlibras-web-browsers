@@ -1,77 +1,50 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
-const onMenuOptionClick = async (page: import("@playwright/test").Page, optionName: string) => {
-	await page.getByRole("button", { name: "Menu de opções" }).click();
-	await page.getByRole("menuitem", { name: optionName }).first().click();
-};
+test.describe("demo page", () => {
+	test.use({ hostPage: false });
 
-test("demo page loads with the widget", async ({ page }) => {
-	await page.goto("/");
+	test("loads the demo page with the widget", async ({ page, widget }) => {
+		await widget.goto();
 
-	await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
-	await expect(page.locator("#vlibras-app-root")).toBeAttached();
+		await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
+		await expect(page.locator("#vlibras-app-root")).toBeAttached();
+	});
 });
 
-test("widget opens and closes", async ({ page }) => {
-	await page.goto("/");
+test("closes the widget", async ({ page, widget }) => {
+	await widget.goto();
 
-	await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
-
-	const toggleButton = page.locator('[aria-label="Fechar VLibras"]').first();
-	await expect(toggleButton).toBeVisible();
-	await toggleButton.click();
+	await widget.button("Fechar VLibras").first().click();
 
 	await expect(page.locator("#vlibras-app")).toHaveAttribute("inert", "");
+	await expect(widget.panel).not.toBeInViewport();
 });
 
-test("can navigate to the dictionary and back", async ({ page }) => {
-	await page.goto("/");
+for (const { option, heading } of [
+	{ option: "Dicionário", heading: "Dicionário" },
+	{ option: "Sobre", heading: "Sobre" },
+]) {
+	test(`navigates to the ${option} screen and back`, async ({ widget }) => {
+		await widget.goto();
 
-	await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
+		await widget.openMenu(option);
+		await expect(widget.panel.getByRole("heading", { name: heading })).toBeVisible();
 
-	await onMenuOptionClick(page, "Dicionário");
-	await expect(page.getByRole("heading", { name: "Dicionário" })).toBeVisible();
-	const closeButton = page.getByRole("button", { name: "Voltar" });
-	await expect(closeButton).toBeVisible();
-	await closeButton.click();
+		await widget.button("Voltar").click();
+
+		await expect(widget.panel.getByRole("heading", { name: heading })).toBeHidden();
+		await expect(widget.menuButton).toBeVisible();
+	});
+}
+
+test("opens and closes the translator dialog", async ({ widget }) => {
+	await widget.goto();
+
+	await widget.openMenu("Tradutor");
+	const dialog = widget.panel.getByRole("dialog", { name: "Tradutor" });
+	await expect(dialog).toBeVisible();
+
+	await dialog.getByRole("button", { name: "Fechar tradutor" }).click();
+
+	await expect(dialog).toBeHidden();
 });
-
-test("can navigate to the about screen and back", async ({ page }) => {
-	await page.goto("/");
-
-	await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
-
-	await onMenuOptionClick(page, "Sobre");
-	await expect(page.getByRole("heading", { name: "Sobre" })).toBeVisible();
-	const closeButton = page.getByRole("button", { name: "Voltar" });
-	await expect(closeButton).toBeVisible();
-	await closeButton.click();
-});
-
-test("can open/close the translator component", async ({ page }) => {
-	await page.goto("/");
-
-	await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
-
-	await onMenuOptionClick(page, "Tradutor");
-	await expect(page.getByRole("heading", { name: "Tradutor" })).toBeVisible();
-	const closeButton = page.getByRole("button", { name: "Fechar tradutor" });
-	await expect(closeButton).toBeVisible();
-	await closeButton.click();
-});
-
-// @TODO: Criar estrutura de mocks
-// test("pode buscar uma palavra no dicionário", async ({ page }) => {
-// 	await page.goto("/");
-
-// 	await expect(page.getByRole("heading", { name: "VLibras Widget" })).toBeVisible();
-
-// 	await openDictionary(page);
-
-// 	const searchInput = page.getByPlaceholder("Pesquisar");
-// 	await expect(searchInput).toBeVisible();
-// 	await searchInput.fill("AJUDAR");
-
-// 	const results = page.locator("text=AJUDAR");
-// 	await expect(results.first()).toBeVisible();
-// });
