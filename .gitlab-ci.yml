@@ -9,6 +9,8 @@ audit:
   image: node:22-alpine
   rules:
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
+      allow_failure: true
   before_script:
     - corepack enable
     - corepack prepare pnpm@9.15.0 --activate
