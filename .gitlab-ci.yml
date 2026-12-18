@@ -1,11 +1,11 @@
 stages:
-  - audit
+  - scan
   - test
   - lint
   - build
 
 audit:
-  stage: audit
+  stage: scan
   image: node:22-alpine
   rules:
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
@@ -82,3 +82,60 @@ build:
   script:
     - pnpm install --frozen-lockfile
     - pnpm build
+
+osv-scan:
+  stage: scan
+  image:
+    name: ghcr.io/google/osv-scanner:latest
+    entrypoint: ['']
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+  allow_failure: true
+  script:
+    - |
+      set +e
+      /osv-scanner scan --format table . > osv-results.txt 2>&1
+      SCAN_EXIT=$?
+      /osv-scanner scan --format html . > osv-report.html 2> osv-html-error.txt
+      set -e
+      cat osv-results.txt
+      # 0 = clean, 1 = vulnerabilities found; anything else is an operational failure
+      if [ "$SCAN_EXIT" -gt 1 ]; then
+        echo "osv-scanner failed with exit code $SCAN_EXIT"
+        cat osv-html-error.txt
+        exit 2
+      fi
+      # only critical vulnerabilities fail the job
+      CRITICAL=$(sed -nE 's/.*\(([0-9]+) Critical,.*/\1/p' osv-results.txt | head -1)
+      CRITICAL=${CRITICAL:-0}
+      echo "CRITICAL: $CRITICAL"
+      [ "$CRITICAL" -eq 0 ]
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - osv-results.txt
+      - osv-report.html
+
+secret-scan:
+  stage: scan
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: ['']
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+  variables:
+    GIT_DEPTH: 0
+    GIT_CONFIG_COUNT: 1
+    GIT_CONFIG_KEY_0: safe.directory
+    GIT_CONFIG_VALUE_0: '*'
+  script:
+    - mkdir -p gitleaks-reports
+    - gitleaks detect --source . --no-git --redact --verbose --report-format json --report-path gitleaks-reports/gitleaks-report.json
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - gitleaks-reports/
