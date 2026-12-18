@@ -90,5 +90,89 @@
 		"formatter": {
 			"quoteStyle": "double"
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["src/core/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"@/widget",
+											"@/widget/**",
+											"@/player",
+											"@/player/**",
+											"**/../widget",
+											"**/../widget/**",
+											"**/../player",
+											"**/../player/**"
+										],
+										"message": "The core layer must not depend on widget or player. Move the shared code to core or common."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/player/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["@/widget", "@/widget/**", "**/../widget", "**/../widget/**"],
+										"message": "The player layer must not depend on widget. Move the shared code to player, core or common."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/common/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"@/widget",
+											"@/widget/**",
+											"@/player",
+											"@/player/**",
+											"@/core",
+											"@/core/**",
+											"**/../widget",
+											"**/../widget/**",
+											"**/../player",
+											"**/../player/**",
+											"**/../core",
+											"**/../core/**"
+										],
+										"message": "The common layer must not depend on widget, player or core. Move the shared code to common."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }
