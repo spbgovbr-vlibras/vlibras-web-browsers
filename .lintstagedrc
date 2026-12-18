@@ -1,4 +1,3 @@
 {
-	"*/**/*.{js,jsx,ts,tsx}": ["biome check --write --no-errors-on-unmatched"],
-	"*/**/*.{json,css,md}": ["biome format --write --no-errors-on-unmatched"]
+	"*": ["biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"]
 }

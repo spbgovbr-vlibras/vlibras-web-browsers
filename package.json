@@ -33,11 +33,6 @@
 		"pnpm": ">=9.0.0"
 	},
 	"packageManager": "pnpm@9.15.0",
-	"lint-staged": {
-		"*.{js,jsx,ts,tsx}": [
-			"biome check --write"
-		]
-	},
 	"scripts": {
 		"dev": "vite",
 		"dev:homolog": "vite --mode homolog",
@@ -53,6 +48,7 @@
 		"lint": "biome lint",
 		"format": "biome check . --write",
 		"check": "biome check .",
+		"prepare": "husky",
 		"release": "release-it",
 		"release:sync": "node ./scripts/sync-release.js",
 		"test": "vitest run",
