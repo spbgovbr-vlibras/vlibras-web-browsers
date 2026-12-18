@@ -18,9 +18,9 @@ export const Providers = ({ children, root }: ProvidersProps) => {
 
 	return (
 		<ThemeProvider root={root}>
-			<TextCaptureTooltip />
 			<SyncProvider />
 			{children}
+			<TextCaptureTooltip />
 		</ThemeProvider>
 	);
 };
