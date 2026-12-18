@@ -7,3 +7,5 @@ export type OnlyState<T> = Pick<T, NonFunctionKeys<T>>;
 export type StrictOmit<T, K extends keyof T> = {
 	[P in keyof T as P extends K ? never : P]: T[P];
 };
+
+export type { SubtitleColor } from "./subtitle-color";

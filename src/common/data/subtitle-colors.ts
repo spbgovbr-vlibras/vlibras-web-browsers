@@ -1,4 +1,4 @@
-import type { SubtitleColor } from "@/player/actions/types";
+import type { SubtitleColor } from "@/common/types";
 import type { Theme } from "../hooks/use-theme";
 
 export const subtitleColors: SubtitleColor[] = [
