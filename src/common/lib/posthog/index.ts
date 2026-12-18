@@ -1,5 +1,5 @@
 import type { PostHog } from "posthog-js";
-import { getSamplingRate, LOAD_SAMPLING_RATE } from "@/common/lib/posthog/sampling";
+import { getSamplingRate, LOAD_SAMPLING_RATE, shouldSample } from "@/common/lib/posthog/sampling";
 import type { POSTHOG_EVENT, POSTHOG_EVENT_PROPERTIES } from "@/common/lib/posthog/types";
 import { consentStore } from "@/common/stores/use-consent.store";
 
@@ -21,13 +21,10 @@ const isDevelopmentHost = () => {
 const IS_ENABLED = import.meta.env.PROD && !isDevelopmentHost() && !__IS_EXTENSION__;
 const IS_DEBUG = import.meta.env.VITE_PUBLIC_POSTHOG_DEBUG === "true" && !import.meta.env.PROD;
 
+// Sorteio único por carregamento de página: todos os eventos da sessão usam o mesmo valor.
 const sessionSample = Math.random();
 
-const isSampled = (rate: number) => {
-	if (rate >= 1) return true;
-	if (!(rate > 0)) return false;
-	return sessionSample < rate;
-};
+const isSampled = (rate: number) => shouldSample(rate, sessionSample);
 
 export const isTrackingAvailable = IS_ENABLED;
 
@@ -36,6 +33,8 @@ let initPromise: Promise<PostHog | null> | null = null;
 
 const hasConsent = () => consentStore.get().status === "accepted";
 
+// Carrega o SDK sob demanda, só quando há consentimento e um evento passa no sampling.
+// Sessões fora da amostra nunca baixam nem inicializam o posthog-js.
 const getPostHog = async (): Promise<PostHog | null> => {
 	if (!IS_ENABLED || typeof window === "undefined") return null;
 
@@ -53,7 +52,16 @@ const getPostHog = async (): Promise<PostHog | null> => {
 				api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
 				autocapture: false,
 				capture_pageview: false,
+				capture_pageleave: false,
 				capture_performance: false,
+				capture_heatmaps: false,
+				capture_dead_clicks: false,
+				capture_exceptions: false,
+				disable_session_recording: true,
+				disable_surveys: true,
+				// O widget não usa feature flags. Sem a chamada de flags/config remota, nenhuma
+				// coleta automática ligada nas configurações do projeto (ex.: web vitals) escapa do sampling.
+				advanced_disable_flags: true,
 				persistence: "memory",
 				debug: IS_DEBUG,
 			});
@@ -77,7 +85,7 @@ export const posthogg = {
 	}),
 
 	trackLoad: async () => {
-		if (!hasConsent()) return;
+		if (!IS_ENABLED || !hasConsent()) return;
 		if (!isSampled(LOAD_SAMPLING_RATE)) return;
 
 		const posthog = await getPostHog();
@@ -90,7 +98,7 @@ export const posthogg = {
 	},
 
 	trackEvent: async <E extends POSTHOG_EVENT>(event: E, properties?: POSTHOG_EVENT_PROPERTIES[E]) => {
-		if (!hasConsent()) return;
+		if (!IS_ENABLED || !hasConsent()) return;
 
 		const samplingRate = getSamplingRate(event);
 		if (!isSampled(samplingRate)) return;
