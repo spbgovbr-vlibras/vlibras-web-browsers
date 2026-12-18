@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import type { ComponentChildren } from "preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useDictionaryHistoryStore } from "../../stores/use-dictionary-history.store";
 import { DictionaryFilter } from "../dictionary-filter";
 
 const { mockUseDictionaryCtx } = vi.hoisted(() => ({
@@ -53,9 +54,11 @@ vi.mock("@/common/lib/utils", () => ({
 describe("DictionaryFilter", () => {
 	beforeEach(() => {
 		mockUseDictionaryCtx.mockReset();
+		useDictionaryHistoryStore.setState({ signs: [] });
 	});
 
 	it("should render all filter options", () => {
+		useDictionaryHistoryStore.setState({ signs: ["CASA"] });
 		mockUseDictionaryCtx.mockReturnValue({
 			filter: "all",
 			setFilter: vi.fn(),
@@ -104,6 +107,7 @@ describe("DictionaryFilter", () => {
 		});
 
 		render(<DictionaryFilter />);
+		expect(screen.queryByText("Recentes")).not.toBeInTheDocument();
 		expect(screen.queryByLabelText("Limpar histórico")).not.toBeInTheDocument();
 	});
 });

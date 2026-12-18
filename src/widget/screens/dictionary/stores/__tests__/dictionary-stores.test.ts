@@ -47,11 +47,11 @@ describe("useDictionaryStore", () => {
 describe("useDictionaryHistoryStore", () => {
 	beforeEach(() => {
 		localStorage.clear();
-		useDictionaryHistoryStore.setState({ signs: [""] });
+		useDictionaryHistoryStore.setState({ signs: [] });
 	});
 
-	it("should start with the default history", () => {
-		expect(dictionaryHistoryStore.get().signs).toEqual([""]);
+	it("should start with an empty history", () => {
+		expect(dictionaryHistoryStore.get().signs).toEqual([]);
 	});
 
 	it("should store the searched signs", () => {
