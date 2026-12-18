@@ -21,6 +21,7 @@ audit:
 unit-tests:
   stage: test
   image: node:22-alpine
+  dependencies: []
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "master"'
@@ -41,6 +42,7 @@ unit-tests:
 e2e:
   stage: test
   image: mcr.microsoft.com/playwright:v1.63.0-jammy
+  dependencies: []
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "master"'
@@ -60,6 +62,7 @@ e2e:
 lint:
   stage: lint
   image: node:22-alpine
+  dependencies: []
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "master"'
@@ -73,6 +76,7 @@ lint:
 build:
   stage: build
   image: node:22-alpine
+  dependencies: []
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "master"'
