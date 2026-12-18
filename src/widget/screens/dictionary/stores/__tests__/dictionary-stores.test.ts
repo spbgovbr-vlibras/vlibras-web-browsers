@@ -51,11 +51,30 @@ describe("useDictionaryHistoryStore", () => {
 	});
 
 	it("should start with an empty history", () => {
-		expect(dictionaryHistoryStore.get().signs).toEqual([]);
+		expect(useDictionaryHistoryStore.getInitialState().signs).toEqual([]);
 	});
 
 	it("should store the searched signs", () => {
 		dictionaryHistoryStore.set({ signs: ["CASA", "CARRO"] });
+
+		expect(dictionaryHistoryStore.get().signs).toEqual(["CASA", "CARRO"]);
+	});
+
+	it("should drop the empty item persisted by version 1", async () => {
+		localStorage.setItem("@vlibras/dictionary-history", JSON.stringify({ state: { signs: [""] }, version: 1 }));
+
+		await useDictionaryHistoryStore.persist.rehydrate();
+
+		expect(dictionaryHistoryStore.get().signs).toEqual([]);
+	});
+
+	it("should keep the real signs persisted by version 1", async () => {
+		localStorage.setItem(
+			"@vlibras/dictionary-history",
+			JSON.stringify({ state: { signs: ["", "CASA", "CARRO"] }, version: 1 }),
+		);
+
+		await useDictionaryHistoryStore.persist.rehydrate();
 
 		expect(dictionaryHistoryStore.get().signs).toEqual(["CASA", "CARRO"]);
 	});
