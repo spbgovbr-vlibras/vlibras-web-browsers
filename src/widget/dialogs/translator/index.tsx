@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Fragment } from "preact/jsx-runtime";
 import { useDebouncedCallback } from "@/common/hooks";
 import { posthogg } from "@/common/lib/posthog";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import { play } from "@/player/actions";
 import { InlineTranslatorButton } from "@/widget/components/inline-translator-button";
 import { Button } from "@/widget/components/ui/button";
@@ -36,6 +37,7 @@ export const TranslatorDialog = ({ open, onOpenChange }: Props) => {
 
 		try {
 			const gloss = await translate(text);
+			if (gloss === TRANSLATION_SUPERSEDED) return;
 
 			play(gloss || text);
 			onOpenChange(false);

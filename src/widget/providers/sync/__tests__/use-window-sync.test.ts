@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import { playerStore, usePlayerStore } from "@/player/stores/use-player.store";
 import { useWindowSyncProvider } from "@/widget/providers/sync/use-window-sync";
 import { defaultState, useWidgetStore } from "@/widget/stores/use-widget.store";
@@ -94,6 +95,18 @@ describe("useWindowSyncProvider", () => {
 		await window.vlibras.translateAndPlay("hello");
 
 		expect(playMock).toHaveBeenCalledWith("hello");
+	});
+
+	it("should not play a superseded translation and resolve it as undefined", async () => {
+		translateMock.mockResolvedValue(TRANSLATION_SUPERSEDED);
+		usePlayerStore.setState({ isLoaded: true });
+		setup();
+
+		await window.vlibras.translateAndPlay("hello");
+		const gloss = await window.vlibras.translate("hello");
+
+		expect(playMock).not.toHaveBeenCalled();
+		expect(gloss).toBeUndefined();
 	});
 
 	it("should re-sync window.vlibras when the player store changes", () => {

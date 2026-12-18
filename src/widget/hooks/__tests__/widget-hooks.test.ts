@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UseMutationOptions } from "@/common/hooks";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
+import type { TranslateRequestResult } from "@/core/actions/hooks";
 import type { PlayerStoreState } from "@/player/stores/use-player.store";
 import { usePlayerStore } from "@/player/stores/use-player.store";
 import { useWidgetPosition } from "@/widget/hooks/use-widget-position";
@@ -80,6 +82,25 @@ describe("useTranslate", () => {
 		const { result } = renderHook(() => useTranslate(false));
 		// alternative: test the mock was configured with correct callbacks
 		expect(result.current).toBeDefined();
+	});
+
+	it("should keep the state of the newer request when a translation is superseded", () => {
+		renderHook(() => useTranslate(true));
+		const { calls } = vi.mocked(useTranslateRequest).mock;
+		const [opts] = calls[calls.length - 1] as [UseMutationOptions<TranslateRequestResult, string>];
+
+		opts.onMutate?.("primeiro");
+		opts.onMutate?.("segundo");
+		opts.onSettled?.(TRANSLATION_SUPERSEDED, null, "primeiro");
+
+		expect(widgetStore.get().text).toBe("segundo");
+		expect(widgetStore.get().isTranslating).toBe(true);
+		expect(usePlayerStore.getState().isGlossTranslated).toBe(false);
+
+		opts.onSettled?.("SEGUNDO", null, "segundo");
+
+		expect(widgetStore.get().isTranslating).toBe(false);
+		expect(usePlayerStore.getState().gloss).toBe("SEGUNDO");
 	});
 
 	it("should respect showTranslating=false", () => {

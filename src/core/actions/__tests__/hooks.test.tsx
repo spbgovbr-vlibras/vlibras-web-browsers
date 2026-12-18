@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import * as actions from "@/core/actions";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import { useSendFeedback, useTranslateRequest } from "@/core/actions/hooks";
 
 describe("core/actions/hooks", () => {
@@ -24,14 +25,14 @@ describe("core/actions/hooks", () => {
 		vi.mocked(actions.sendFeedback).mockRestore();
 	});
 
-	it("useTranslateRequest should return undefined for superseded", async () => {
+	it("useTranslateRequest should return TRANSLATION_SUPERSEDED for superseded", async () => {
 		vi.spyOn(actions, "translate").mockResolvedValue({
 			success: false,
 			code: "TRANSLATION_SUPERSEDED_ERROR",
 		});
 		const { result } = renderHook(() => useTranslateRequest());
 		const val = await result.current.mutateAsync("ola");
-		expect(val).toBeUndefined();
+		expect(val).toBe(TRANSLATION_SUPERSEDED);
 		vi.mocked(actions.translate).mockRestore();
 	});
 

@@ -7,6 +7,7 @@ import {
 } from "@/common/hooks";
 import type { TrieRoot } from "@/common/lib/trie";
 import { getSigns, type SendFeedbackProps, sendFeedback, translate } from ".";
+import { TRANSLATION_SUPERSEDED, type TranslationSuperseded } from "./constants";
 import { ERROR_MESSAGES } from "./messages";
 
 export const useDictionarySigns = (): UseQueryResult<TrieRoot> => {
@@ -35,15 +36,17 @@ export const useSendFeedback = (): UseMutationResult<boolean, SendFeedbackProps>
 	});
 };
 
+export type TranslateRequestResult = string | undefined | TranslationSuperseded;
+
 export const useTranslateRequest = (
-	opts?: Pick<UseMutationOptions<string | undefined, string>, "onMutate" | "onSettled">,
-): UseMutationResult<string | undefined, string> => {
+	opts?: Pick<UseMutationOptions<TranslateRequestResult, string>, "onMutate" | "onSettled">,
+): UseMutationResult<TranslateRequestResult, string> => {
 	return useMutation({
 		...opts,
-		mutationFn: async (text: string) => {
+		mutationFn: async (text: string): Promise<TranslateRequestResult> => {
 			const result = await translate(text);
 
-			if (result.code === "TRANSLATION_SUPERSEDED_ERROR") return undefined;
+			if (result.code === "TRANSLATION_SUPERSEDED_ERROR") return TRANSLATION_SUPERSEDED;
 
 			if (result.error) console.error(result.error);
 			if (!result.data) console.error(ERROR_MESSAGES.TRANSLATION_EMPTY_ERROR);

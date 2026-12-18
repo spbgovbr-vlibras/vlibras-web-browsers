@@ -1,4 +1,5 @@
 import { useEffect } from "preact/hooks";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import { createStyle, removeStyle } from "@/core/dom";
 import { play, stop } from "@/player/actions";
 import { usePlayerStore } from "@/player/stores/use-player.store";
@@ -33,6 +34,7 @@ export const useTextCaptureSync = () => {
 				if (isGloss) return play(text);
 
 				const gloss = await translate(text);
+				if (gloss === TRANSLATION_SUPERSEDED) return;
 
 				resetCallback();
 				play(gloss || text);

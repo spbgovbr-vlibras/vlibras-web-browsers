@@ -1,6 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { APP_INFO } from "@/common/constants";
 import { omit } from "@/common/utils";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import * as actions from "@/player/actions";
 import { playerStore, usePlayerStore } from "@/player/stores/use-player.store";
 import { useTranslate } from "@/widget/hooks/use-translate";
@@ -13,12 +14,13 @@ export const useWindowSyncProvider = () => {
 
 	const translateAndPlay = async (text: string) => {
 		const gloss = await translate(text);
+		if (gloss === TRANSLATION_SUPERSEDED) return;
 		actions.play(gloss || text);
 	};
 
 	const translateText = async (text: string) => {
 		const gloss = await translate(text);
-		return gloss;
+		return gloss === TRANSLATION_SUPERSEDED ? undefined : gloss;
 	};
 
 	useEffect(() => {

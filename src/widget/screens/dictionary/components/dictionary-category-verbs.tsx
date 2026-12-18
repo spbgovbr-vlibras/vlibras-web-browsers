@@ -1,6 +1,7 @@
 import { Fragment } from "preact/jsx-runtime";
 import { usePick } from "@/common/hooks";
 import { cn } from "@/common/lib/utils";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import { play } from "@/player/actions";
 import { Icon } from "@/widget/components/ui/icon";
 import { useTranslate } from "@/widget/hooks/use-translate";
@@ -21,6 +22,7 @@ export const DictionaryCategoryVerbs = () => {
 	const handlePlayDefinition = async (text: string) => {
 		try {
 			const gloss = await translate(text);
+			if (gloss === TRANSLATION_SUPERSEDED) return;
 			play(gloss || text);
 
 			createCallback({

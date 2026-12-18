@@ -1,5 +1,6 @@
 ﻿import { act, renderHook } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TRANSLATION_SUPERSEDED } from "@/core/actions/constants";
 import { usePlayerStore } from "@/player/stores/use-player.store";
 import { useTextCaptureSync } from "@/widget/providers/sync/use-text-capture-sync";
 import { defaultState, useWidgetStore } from "@/widget/stores/use-widget.store";
@@ -152,6 +153,21 @@ describe("useTextCaptureSync", () => {
 		await callback({ text: "hello", element: document.createElement("div"), isGloss: false });
 
 		expect(playMock).toHaveBeenCalledWith("hello");
+	});
+
+	it("should not play anything when the translation is superseded by a newer one", async () => {
+		translateMock.mockResolvedValueOnce(TRANSLATION_SUPERSEDED);
+		usePlayerStore.setState({ isLoaded: true });
+		useWidgetStore.setState({ isOpen: true });
+
+		setup();
+		const callback = getCapturedCallback();
+
+		await callback({ text: "hello", element: document.createElement("div"), isGloss: false });
+
+		expect(translateMock).toHaveBeenCalledWith("hello");
+		expect(playMock).not.toHaveBeenCalled();
+		expect(resetCallbackMock).not.toHaveBeenCalled();
 	});
 
 	it("should clean up text capture on unmount", () => {
