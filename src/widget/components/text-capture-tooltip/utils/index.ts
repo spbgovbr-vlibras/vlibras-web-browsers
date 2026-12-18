@@ -3,7 +3,7 @@ export type TooltipPlacement = "above" | "below";
 export type ArrowPosition = "bottom-left" | "bottom-right" | "top-left" | "top-right";
 
 type NormalizePositionProps = {
-	event: MouseEvent;
+	event: Pick<MouseEvent, "clientX" | "clientY">;
 	tooltip: HTMLButtonElement;
 };
 
@@ -35,8 +35,10 @@ export const normalizePosition = ({
 	const fitsBelow = event.clientY + CURSOR_GAP + ARROW_SIZE + height <= window.innerHeight - VIEWPORT_MARGIN;
 	const placement: TooltipPlacement = fitsAbove || !fitsBelow ? "above" : "below";
 
-	const y =
-		placement === "above" ? event.pageY - CURSOR_GAP - ARROW_SIZE - height : event.pageY + CURSOR_GAP + ARROW_SIZE;
+	// Calculado a partir de `clientY` (e não `event.pageY`) porque eventos vindos de iframes são
+	// recriados com coordenadas traduzidas para a viewport do topo, sem `pageY` confiável.
+	const pageY = event.clientY + window.scrollY;
+	const y = placement === "above" ? pageY - CURSOR_GAP - ARROW_SIZE - height : pageY + CURSOR_GAP + ARROW_SIZE;
 
 	const maxLeft = window.innerWidth - width - VIEWPORT_MARGIN;
 	const clampedLeft = Math.min(

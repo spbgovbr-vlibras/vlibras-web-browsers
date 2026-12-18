@@ -19,8 +19,14 @@ export const getTextContent = (element: HTMLElement) => {
 export const findInteractiveElement = (el: HTMLElement) => {
 	let currentElement: HTMLElement | null = el;
 
+	const doc = el.ownerDocument;
+	const frameBody = doc && doc !== document ? doc.body : null;
+
 	while (currentElement) {
 		if ($root.includes(currentElement)) break;
+		// Dentro de iframes, o `$root` (calculado para o documento principal) não se aplica:
+		// usa o mesmo limite (body e filhos diretos) do documento do iframe.
+		if (frameBody && (currentElement === frameBody || currentElement.parentNode === frameBody)) break;
 		if (isLinkOrButton(currentElement) || (currentElement.onclick && !isSVG(currentElement))) return currentElement;
 		currentElement = currentElement.parentNode as HTMLElement | null;
 	}
@@ -86,20 +92,20 @@ type WordAtPointResult = {
 	offset: number;
 };
 
-export const getWordAtPoint = (x: number, y: number): WordAtPointResult | null => {
+export const getWordAtPoint = (x: number, y: number, doc: Document = document): WordAtPointResult | null => {
 	let node: Node | null = null;
 	let offset = 0;
 
 	// Chrome, Firefox, etc.
-	if (document.caretPositionFromPoint) {
-		const pos = document.caretPositionFromPoint(x, y);
+	if (doc.caretPositionFromPoint) {
+		const pos = doc.caretPositionFromPoint(x, y);
 		if (!pos || !pos.offsetNode) return null;
 		node = pos.offsetNode;
 		offset = pos.offset;
 	}
 	// Safari fallback
-	else if (document.caretRangeFromPoint) {
-		const range = document.caretRangeFromPoint(x, y);
+	else if (doc.caretRangeFromPoint) {
+		const range = doc.caretRangeFromPoint(x, y);
 		if (!range || !range.startContainer) return null;
 		node = range.startContainer;
 		offset = range.startOffset;
@@ -124,16 +130,16 @@ export const getWordAtPoint = (x: number, y: number): WordAtPointResult | null =
 	return { word, node: node as Text, offset: wordStartOffset };
 };
 
-export const removeClass = (clss: string) => {
-	$$(`span.${clss}`)?.forEach((span) => {
+export const removeClass = (clss: string, doc: Document = document) => {
+	$$(`span.${clss}`, doc)?.forEach((span) => {
 		const parent = span.parentNode;
 		if (!parent) return;
-		const textNode = document.createTextNode(span.textContent || "");
+		const textNode = doc.createTextNode(span.textContent || "");
 		parent.replaceChild(textNode, span);
 		parent.normalize();
 	});
 };
 
-export const removeAllClasses = (clss: string) => {
-	$$(`.${clss}`)?.forEach((el) => el.classList.remove(clss));
+export const removeAllClasses = (clss: string, doc: Document = document) => {
+	$$(`.${clss}`, doc)?.forEach((el) => el.classList.remove(clss));
 };

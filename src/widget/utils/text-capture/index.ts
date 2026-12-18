@@ -1,5 +1,6 @@
 import { $ } from "@/common/utils/dom";
 import { tooltipStore } from "@/widget/stores/use-tooltip.store";
+import { getFrameOffset, observeDocuments } from "./frames";
 import {
 	findInteractiveElement,
 	getTextContent,
@@ -24,11 +25,24 @@ export type TextCaptureProps = {
 	hoverClss?: string;
 	activeClass?: string;
 	isWordByWord?: boolean;
+	/** CSS injetado nos iframes same-origin (o documento principal é estilizado por quem chama). */
+	frameCss?: string;
 };
 
 const SYNTHETIC_CLICK_FLAG = "__vlibrasSyntheticClick";
+const FRAME_STYLE_ATTR = "data-vlibras-text-capture";
 
-export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass }: TextCaptureProps) => {
+const getEventDocument = (event: Event) => (event.target as Node | null)?.ownerDocument ?? document;
+
+const toTopLevelEvent = (event: MouseEvent, doc: Document): MouseEvent => {
+	if (doc === document) return event;
+	const { x, y } = getFrameOffset(doc);
+	return new MouseEvent(event.type, { clientX: event.clientX + x, clientY: event.clientY + y });
+};
+
+export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass, frameCss }: TextCaptureProps) => {
+	const documents = new Set<Document>();
+
 	const handleMouseOver = (event: MouseEvent) => {
 		if (!hoverClss) return;
 		const element = event.target as HTMLElement;
@@ -41,15 +55,16 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass }: 
 		const element = event.target as HTMLElement;
 		if (!isValidElement(element)) return;
 
-		removeClass(hoverClss);
+		for (const doc of documents) removeClass(hoverClss, doc);
 
-		const { word, node, offset } = getWordAtPoint(event.clientX, event.clientY) || {};
+		const doc = getEventDocument(event);
+		const { word, node, offset } = getWordAtPoint(event.clientX, event.clientY, doc) || {};
 		if (word && node && typeof offset === "number") {
-			const range = document.createRange();
+			const range = doc.createRange();
 			range.setStart(node, offset);
 			range.setEnd(node, offset + word.length);
 
-			const span = document.createElement("span");
+			const span = doc.createElement("span");
 			span.className = hoverClss;
 			span.textContent = word;
 
@@ -61,13 +76,14 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass }: 
 	const handleClick = (event: MouseEvent) => {
 		if ((event as unknown as Record<string, unknown>)[SYNTHETIC_CLICK_FLAG]) return;
 
+		const doc = getEventDocument(event);
 		const element = event.target as HTMLElement;
-		const selection = window.getSelection();
+		const selection = (doc.defaultView ?? window).getSelection();
 		const selectedText = selection?.toString().trim();
 
 		tooltipStore.set({ isActive: false });
 
-		if (activeClass) removeAllClasses(activeClass);
+		if (activeClass) for (const d of documents) removeAllClasses(activeClass, d);
 		if (activeClass && !selectedText) element.classList.add(activeClass);
 
 		if (!isValidElement(element)) return;
@@ -77,7 +93,7 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass }: 
 		event.stopPropagation();
 
 		if (isWordByWord && hoverClss) {
-			const element = $(`.${hoverClss}`);
+			const element = $(`.${hoverClss}`, doc);
 			const word = element?.textContent?.trim();
 
 			if (word && element) callback?.({ text: word, element });
@@ -87,12 +103,13 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass }: 
 			if (textContent) callback?.({ text: textContent, element, isGloss });
 		}
 
+		const tooltipEvent = toTopLevelEvent(event, doc);
 		const isLinkElement = element.tagName === "A" && !!(element as HTMLAnchorElement).href;
 		const interactiveElement = isLinkElement ? element : findInteractiveElement(element);
 
-		if (interactiveElement) showTooltip(interactiveElement, event);
+		if (interactiveElement) showTooltip(interactiveElement, tooltipEvent);
 		if (hasTag(element, "LABEL")) toggleChecked(element);
-		else if (isButtonElement(element) || isSubmitInput(element)) showTooltip(element, event);
+		else if (isButtonElement(element) || isSubmitInput(element)) showTooltip(element, tooltipEvent);
 	};
 
 	const handleMouseOut = (event: MouseEvent) => {
@@ -118,21 +135,47 @@ export const textCapture = ({ callback, isWordByWord, hoverClss, activeClass }: 
 		});
 	};
 
-	const cleanup = () => {
-		document.body.removeEventListener("mousemove", handleMouseMove);
-		document.body.removeEventListener("mouseover", handleMouseOver);
-		document.body.removeEventListener("mouseout", handleMouseOut);
-		document.body.removeEventListener("click", handleClick, true);
+	const injectFrameStyle = (doc: Document) => {
+		if (!frameCss || doc === document) return null;
+		const style = doc.createElement("style");
+		style.setAttribute(FRAME_STYLE_ATTR, "true");
+		style.textContent = frameCss;
+		(doc.head ?? doc.documentElement).appendChild(style);
+		return style;
 	};
 
-	if (isWordByWord) {
-		document.body.addEventListener("mousemove", handleMouseMove);
-	} else {
-		document.body.addEventListener("mouseover", handleMouseOver);
-		document.body.addEventListener("mouseout", handleMouseOut);
-	}
+	const attach = (doc: Document) => {
+		const { body } = doc;
+		const style = injectFrameStyle(doc);
+		documents.add(doc);
 
-	document.body.addEventListener("click", handleClick, true);
+		if (isWordByWord) {
+			body.addEventListener("mousemove", handleMouseMove);
+		} else {
+			body.addEventListener("mouseover", handleMouseOver);
+			body.addEventListener("mouseout", handleMouseOut);
+		}
 
-	return cleanup;
+		body.addEventListener("click", handleClick, true);
+
+		return () => {
+			body.removeEventListener("mousemove", handleMouseMove);
+			body.removeEventListener("mouseover", handleMouseOver);
+			body.removeEventListener("mouseout", handleMouseOut);
+			body.removeEventListener("click", handleClick, true);
+
+			if (doc !== document) {
+				if (hoverClss) {
+					removeClass(hoverClss, doc);
+					removeAllClasses(hoverClss, doc);
+				}
+				if (activeClass) removeAllClasses(activeClass, doc);
+			}
+
+			style?.remove();
+			documents.delete(doc);
+		};
+	};
+
+	return observeDocuments(document, attach);
 };

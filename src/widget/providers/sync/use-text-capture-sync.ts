@@ -27,6 +27,7 @@ export const useTextCaptureSync = () => {
 		const cleanup = textCapture({
 			hoverClss: "vlibras--hover",
 			activeClass: "vlibras--active",
+			frameCss: css,
 			callback: async ({ text, isGloss }) => {
 				stop();
 				if (isGloss) return play(text);

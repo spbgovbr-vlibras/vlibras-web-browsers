@@ -176,6 +176,91 @@ describe("textCapture", () => {
 		expect(removeSpy).toHaveBeenCalledWith("click", expect.any(Function), true);
 	});
 
+	describe("same-origin iframes", () => {
+		const createFrame = () => {
+			const iframe = document.createElement("iframe");
+			document.body.appendChild(iframe);
+			return { iframe, doc: iframe.contentDocument as Document };
+		};
+
+		it("should add hover class to elements inside an iframe", () => {
+			vi.spyOn(utils, "isValidElement").mockReturnValue(true);
+			const { doc } = createFrame();
+			const cleanup = textCapture({ callback, hoverClss: "hl" });
+			const el = doc.createElement("p");
+			el.textContent = "dentro do iframe";
+			doc.body.appendChild(el);
+			el.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+			expect(el.classList.contains("hl")).toBe(true);
+			cleanup();
+		});
+
+		it("should translate text clicked inside an iframe", () => {
+			const { doc } = createFrame();
+			const cleanup = textCapture({ callback });
+			const el = doc.createElement("p");
+			el.textContent = "olá do iframe";
+			Object.defineProperty(el, "innerText", { value: "olá do iframe" });
+			doc.body.appendChild(el);
+			el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+			expect(callback).toHaveBeenCalledWith(expect.objectContaining({ text: "olá do iframe", element: el }));
+			cleanup();
+		});
+
+		it("should use the iframe selection", () => {
+			vi.spyOn(utils, "isValidElement").mockReturnValue(true);
+			const { doc } = createFrame();
+			vi.spyOn(doc.defaultView as Window, "getSelection").mockReturnValue({
+				toString: () => "seleção no iframe",
+			} as Selection);
+			const cleanup = textCapture({ callback });
+			const el = doc.createElement("div");
+			doc.body.appendChild(el);
+			el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+			expect(callback).toHaveBeenCalledWith(expect.objectContaining({ text: "seleção no iframe" }));
+			cleanup();
+		});
+
+		it("should offset the tooltip position by the iframe position", () => {
+			vi.spyOn(utils, "isValidElement").mockReturnValue(true);
+			vi.spyOn(utils, "getTextContent").mockReturnValue("link");
+			const { iframe, doc } = createFrame();
+			vi.spyOn(iframe, "getBoundingClientRect").mockReturnValue({ left: 100, top: 200 } as DOMRect);
+			const cleanup = textCapture({ callback });
+			const a = doc.createElement("a");
+			a.href = "https://example.com";
+			doc.body.appendChild(a);
+			a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 10, clientY: 20 }));
+			const { event, isActive } = tooltipStore.get();
+			expect(isActive).toBe(true);
+			expect(event?.clientX).toBe(110);
+			expect(event?.clientY).toBe(220);
+			cleanup();
+		});
+
+		it("should inject and remove frame styles", () => {
+			const { doc } = createFrame();
+			const cleanup = textCapture({ callback, frameCss: ".hl{color:red}" });
+			expect(doc.querySelector("style[data-vlibras-text-capture]")?.textContent).toBe(".hl{color:red}");
+			expect(document.querySelector("style[data-vlibras-text-capture]")).toBeNull();
+			cleanup();
+			expect(doc.querySelector("style[data-vlibras-text-capture]")).toBeNull();
+		});
+
+		it("should remove listeners and leftover classes from the iframe on cleanup", () => {
+			const { doc } = createFrame();
+			const removeSpy = vi.spyOn(doc.body, "removeEventListener");
+			const cleanup = textCapture({ callback, hoverClss: "hl", activeClass: "active" });
+			const el = doc.createElement("p");
+			el.classList.add("hl", "active");
+			doc.body.appendChild(el);
+			cleanup();
+			expect(removeSpy).toHaveBeenCalledWith("click", expect.any(Function), true);
+			expect(el.classList.contains("hl")).toBe(false);
+			expect(el.classList.contains("active")).toBe(false);
+		});
+	});
+
 	it("should register mouseover/mouseout when not word-by-word", () => {
 		const addSpy = vi.spyOn(document.body, "addEventListener");
 		const cleanup = textCapture({ callback, hoverClss: "hl", isWordByWord: false });
