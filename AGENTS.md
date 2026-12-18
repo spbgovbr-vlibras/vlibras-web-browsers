@@ -82,6 +82,7 @@ Other relevant rules from `CONTRIBUTING.md` to follow by default:
 - Commits follow Conventional Commits (`feat`, `fix`, `chore`, `test`, `ci`, etc.), enforced by `commitlint`. Write commit messages **in English**, even though `CONTRIBUTING.md` itself is written in Portuguese.
 - Uppercase letters in a commit message are only allowed inside parentheses (scope, e.g. `fix(CI): ...`) or inside backticks (code, e.g. `` `String.prototype` ``). Everything else must be lowercase, including proper nouns (e.g. `typescript`, `preact`).
 - Before considering a task done, run `pnpm check` and `pnpm build` (and `pnpm test` when changing logic covered by tests).
+- When tests are added, removed or updated, run `pnpm badge:coverage` to sync the coverage badge in `README.md`. It runs `pnpm test:coverage` and only rewrites the badge if the rounded percentage changed. Outside an interactive terminal the script does not commit: if `README.md` changed, commit it separately as `docs(readme): update coverage badge to <N>%`.
 
 ## Quick summary
 
@@ -90,3 +91,4 @@ Other relevant rules from `CONTRIBUTING.md` to follow by default:
 3. Check `glab --version`; install per the table above if missing.
 4. Confirm authentication with `glab auth status --hostname gitlab.lavid.ufpb.br` before API-dependent operations.
 5. Respect the dependency direction between domains (`widget → player → core`, `common` isolated) and the naming/export conventions from `CONTRIBUTING.md`.
+6. After adding, removing or updating tests, run `pnpm badge:coverage` and commit `README.md` if the badge changed.
