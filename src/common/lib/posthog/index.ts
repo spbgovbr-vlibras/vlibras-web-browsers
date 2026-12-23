@@ -1,5 +1,6 @@
 import type { PostHog } from "posthog-js";
 import { getSamplingRate, LOAD_SAMPLING_RATE, shouldSample } from "@/common/lib/posthog/sampling";
+import { stripUrlParamsBeforeSend } from "@/common/lib/posthog/sanitize";
 import type { POSTHOG_EVENT, POSTHOG_EVENT_PROPERTIES } from "@/common/lib/posthog/types";
 import { consentStore } from "@/common/stores/use-consent.store";
 
@@ -62,6 +63,8 @@ const getPostHog = async (): Promise<PostHog | null> => {
 				// O widget não usa feature flags. Sem a chamada de flags/config remota, nenhuma
 				// coleta automática ligada nas configurações do projeto (ex.: web vitals) escapa do sampling.
 				advanced_disable_flags: true,
+				// URLs saem só com origem + caminho: query string e hash do site hospedeiro não são enviados.
+				before_send: stripUrlParamsBeforeSend,
 				persistence: "memory",
 				debug: IS_DEBUG,
 			});
